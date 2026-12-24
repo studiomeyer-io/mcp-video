@@ -8,8 +8,6 @@ MCP Video is part of the StudioMeyer open source toolkit. Here is everything we 
 |---------|-------|-------------|------|
 | **[StudioMeyer Memory](https://github.com/studiomeyer-io/studiomeyer-memory)** | By profile | Share facts, decisions and project history across AI clients | [Plans and setup](https://studiomeyer.io/en/services/memory#pricing) |
 | **StudioMeyer CRM** | 33 | Headless CRM — contacts, companies, deals, pipeline, health scores, Stripe sync | [crm.studiomeyer.io](https://crm.studiomeyer.io) |
-| **StudioMeyer GEO** | 24 | AI visibility monitoring across 8 LLM platforms | [geo.studiomeyer.io](https://geo.studiomeyer.io) |
-| **MCP Crew** | 10 | 8 expert personas with domain frameworks | [crew.studiomeyer.io](https://crew.studiomeyer.io) |
 
 StudioMeyer Memory stores the knowledge graph in Nuremberg, Germany. Connect via OAuth. The tools available to each client depend on its profile and permissions.
 
@@ -24,7 +22,7 @@ StudioMeyer Memory stores the knowledge graph in Nuremberg, Germany. Connect via
 
 ## How MCP Video fits in
 
-MCP Video handles the visual content layer. Record product demos, create social media clips, add AI voiceovers, and export for every platform. Pairs well with MCP Crew (Creative Director persona for direction) and Agent Fleet (automated content pipelines).
+MCP Video handles the visual content layer. Record product demos, create social media clips, add AI voiceovers, and export for every platform. Pairs well with Agent Fleet (automated content pipelines).
 
 ## License
 
