@@ -7,6 +7,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { filterValue } from '../../lib/ffmpeg-filter.js';
 import { logger } from '../../lib/logger.js';
 import { runFfmpeg as runFfmpegSafe, runFfprobe as runFfprobeSafe } from '../../lib/ffmpeg-run.js';
 import { getMediaDuration } from './audio.js';
@@ -419,16 +420,13 @@ export async function burnSubtitles(config: BurnSubtitlesConfig): Promise<string
   const alignment = position === 'top' ? 8 : position === 'center' ? 5 : 2;
   const marginV = position === 'center' ? 0 : 30;
 
-  // Escape path for ffmpeg (backslashes and colons)
-  const escapedSubPath = subtitlePath.replace(/\\/g, '/').replace(/:/g, '\\:');
-
   const styleOverride = `FontSize=${fontSize},PrimaryColour=${fontColor},OutlineColour=${outlineColor},Outline=${outlineWidth},Alignment=${alignment},MarginV=${marginV}`;
 
   logger.info(`Burning subtitles (${position}, size: ${fontSize})`);
 
   const args = [
     '-y', '-i', inputPath,
-    '-vf', `subtitles='${escapedSubPath}':force_style='${styleOverride}'`,
+    '-vf', `subtitles=${filterValue(subtitlePath.replace(/\\/g, '/'))}:force_style=${filterValue(styleOverride)}`,
     '-c:a', 'copy',
     '-c:v', 'libx264', '-crf', '18', '-preset', 'medium',
     '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
@@ -725,7 +723,7 @@ export async function composePip(config: PipConfig): Promise<string> {
     // Add border pad around overlay
     filterComplex = [
       `[1:v]scale=iw*${s}:ih*${s}[pip_raw]`,
-      `[pip_raw]pad=iw+${borderWidth * 2}:ih+${borderWidth * 2}:${borderWidth}:${borderWidth}:color=${borderColor}[pip]`,
+      `[pip_raw]pad=iw+${borderWidth * 2}:ih+${borderWidth * 2}:${borderWidth}:${borderWidth}:color=${filterValue(borderColor)}[pip]`,
       `[0:v][pip]overlay=${xExpr}:${yExpr}${enableExpr}[out]`,
     ].join(';');
   } else {

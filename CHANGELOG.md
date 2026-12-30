@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Keyframe animation now holds the first/last zoom and pan values before the first and after the last keyframe instead of extrapolating the nearest segment, and duplicate keyframe times no longer produce an invalid ffmpeg expression.
+- Text with an apostrophe is drawn completely again. `generate_intro` and text overlays turned "It's 5:30" into "30", and text animations drew "50% off" and backslashes wrongly.
+- Text, colours and subtitle paths can no longer set other ffmpeg filter options. An apostrophe ended the value early, so the rest of a text was read as filter syntax.
 
 ## [1.0.4] - 2026-11-01
 

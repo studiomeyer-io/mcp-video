@@ -77,15 +77,6 @@ function isImageFile(filePath: string): boolean {
   return ['.png', '.jpg', '.jpeg', '.webp', '.bmp'].includes(ext);
 }
 
-/** Escape text for FFmpeg drawtext */
-function escapeDrawtext(text: string): string {
-  return text
-    .replace(/\\/g, '\\\\\\\\')
-    .replace(/'/g, "'\\\\\\''")
-    .replace(/:/g, '\\:')
-    .replace(/%/g, '%%');
-}
-
 // ─── Main Render Function ───────────────────────────────────────────
 
 export async function renderTemplate(config: RenderTemplateConfig): Promise<RenderResult> {

@@ -3,6 +3,7 @@
  */
 
 import * as fs from 'fs';
+import { drawtextText, filterValue } from '../../lib/ffmpeg-filter.js';
 import { logger } from '../../lib/logger.js';
 import { runFfmpeg as runFfmpegSafe } from '../../lib/ffmpeg-run.js';
 
@@ -67,16 +68,13 @@ function buildDrawtextFilter(overlay: TextOverlay, fontPath: string): string {
   const fadeInEnd = startTime + fadeIn;
   const fadeOutStart = endTime - fadeOut;
 
-  // Escape for ffmpeg
-  const escaped = text.replace(/'/g, "\\\\'").replace(/:/g, '\\:');
-
   // Alpha expression: fade in → hold → fade out
   const alpha = `if(lt(t\\,${startTime})\\,0\\,if(lt(t\\,${fadeInEnd})\\,(t-${startTime})/${fadeIn}\\,if(lt(t\\,${fadeOutStart})\\,1\\,if(lt(t\\,${endTime})\\,(${endTime}-t)/${fadeOut}\\,0))))`;
 
-  let filter = `drawtext=text='${escaped}':fontfile='${fontPath}':fontsize=${fontSize}:fontcolor=${fontColor}:x=${x}:y=${y}:alpha='${alpha}':enable='between(t,${startTime},${endTime})'`;
+  let filter = `drawtext=${drawtextText(text)}:fontfile=${filterValue(fontPath)}:fontsize=${fontSize}:fontcolor=${filterValue(fontColor)}:x=${x}:y=${y}:alpha='${alpha}':enable='between(t,${startTime},${endTime})'`;
 
   if (showBackground) {
-    filter += `:box=1:boxcolor=${backgroundColor}:boxborderw=12`;
+    filter += `:box=1:boxcolor=${filterValue(backgroundColor)}:boxborderw=12`;
   }
 
   return filter;

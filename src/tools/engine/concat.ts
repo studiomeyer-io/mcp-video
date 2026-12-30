@@ -4,6 +4,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { drawtextText, filterValue } from '../../lib/ffmpeg-filter.js';
 import { logger } from '../../lib/logger.js';
 import { runFfmpeg as runFfmpegSafe } from '../../lib/ffmpeg-run.js';
 import { getMediaDuration } from './audio.js';
@@ -188,18 +189,18 @@ export async function generateIntro(config: IntroConfig): Promise<string> {
   const fontPath = await findFont();
 
   // Build drawtext filter with fade animation
-  const escapedText = text.replace(/'/g, "\\\\'").replace(/:/g, '\\:');
-  let vf = `drawtext=text='${escapedText}':fontfile='${fontPath}':fontsize=72:fontcolor=${textColor}:x=(w-text_w)/2:y=(h-text_h)/2-40:alpha='if(lt(t\\,0.8)\\,t/0.8\\,if(gt(t\\,${duration - 0.8})\\,(${duration}-t)/0.8\\,1))'`;
+  const font = filterValue(fontPath);
+  const color = filterValue(textColor);
+  let vf = `drawtext=${drawtextText(text)}:fontfile=${font}:fontsize=72:fontcolor=${color}:x=(w-text_w)/2:y=(h-text_h)/2-40:alpha='if(lt(t\\,0.8)\\,t/0.8\\,if(gt(t\\,${duration - 0.8})\\,(${duration}-t)/0.8\\,1))'`;
 
   if (subtitle) {
-    const escapedSub = subtitle.replace(/'/g, "\\\\'").replace(/:/g, '\\:');
-    vf += `,drawtext=text='${escapedSub}':fontfile='${fontPath}':fontsize=36:fontcolor=${textColor}@0.7:x=(w-text_w)/2:y=(h-text_h)/2+40:alpha='if(lt(t\\,1.2)\\,0\\,if(lt(t\\,2)\\,(t-1.2)/0.8\\,if(gt(t\\,${duration - 0.8})\\,(${duration}-t)/0.8\\,1)))'`;
+    vf += `,drawtext=${drawtextText(subtitle)}:fontfile=${font}:fontsize=36:fontcolor=${color}@0.7:x=(w-text_w)/2:y=(h-text_h)/2+40:alpha='if(lt(t\\,1.2)\\,0\\,if(lt(t\\,2)\\,(t-1.2)/0.8\\,if(gt(t\\,${duration - 0.8})\\,(${duration}-t)/0.8\\,1)))'`;
   }
 
   const args = [
     '-y',
     '-f', 'lavfi',
-    '-i', `color=c=${backgroundColor}:s=${width}x${height}:d=${duration}:r=${fps}`,
+    '-i', `color=c=${filterValue(backgroundColor)}:s=${width}x${height}:d=${duration}:r=${fps}`,
     '-vf', vf,
     '-c:v', 'libx264',
     '-crf', '18',
