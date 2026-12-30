@@ -603,15 +603,20 @@ export async function addKeyframeAnimation(config: KeyframeAnimationConfig): Pro
   return outputPath;
 }
 
-/** Build ffmpeg expression that interpolates between keyframe values per-frame */
-function buildInterpolationExpr(keyframes: Keyframe[], prop: 'scale' | 'panX' | 'panY', defaultVal: number, fps: number): string {
+/**
+ * Build ffmpeg expression that interpolates between keyframe values per-frame.
+ * The first/last values are held outside the keyframe range instead of
+ * extrapolating the nearest segment (which could drive zoom to 0 or beyond).
+ */
+export function buildInterpolationExpr(keyframes: Keyframe[], prop: 'scale' | 'panX' | 'panY', defaultVal: number, fps: number): string {
   if (keyframes.length === 0) return String(defaultVal);
   if (keyframes.length === 1) return String(keyframes[0][prop] ?? defaultVal);
 
-  // Build piecewise linear interpolation using if() expressions
-  // Frame number = on (current frame index in zoompan)
-  // We use 'on' which is the output frame index
-  const parts: string[] = [];
+  // Build piecewise linear interpolation using if() expressions.
+  // Frame number = on (current frame index in zoompan).
+  // Zero-length segments (duplicate keyframe times) are skipped; the value
+  // after such a jump comes from the following segment or the final hold.
+  const segments: Array<{ f1: number; f2: number; interp: string }> = [];
 
   for (let i = 0; i < keyframes.length - 1; i++) {
     const kf1 = keyframes[i];
@@ -626,22 +631,21 @@ function buildInterpolationExpr(keyframes: Keyframe[], prop: 'scale' | 'panX' | 
 
     // Linear interpolation: v1 + (v2-v1) * (on-f1) / frameRange
     const slope = ((v2 - v1) / frameRange).toFixed(8);
-    const interp = `${v1}+${slope}*(on-${f1})`;
-
-    if (i === 0 && i === keyframes.length - 2) {
-      // Only segment — use directly
-      parts.push(interp);
-    } else if (i === keyframes.length - 2) {
-      // Last segment
-      parts.push(interp);
-    } else {
-      parts.push(`if(lt(on,${f2}),${interp},`);
-    }
+    segments.push({ f1, f2, interp: `${v1}+${slope}*(on-${f1})` });
   }
 
-  // Close all if() statements
-  const expr = parts.join('') + ')'.repeat(Math.max(0, parts.length - 1));
-  return expr;
+  const firstValue = keyframes[0][prop] ?? defaultVal;
+  const lastValue = keyframes[keyframes.length - 1][prop] ?? defaultVal;
+  if (segments.length === 0) return String(lastValue);
+
+  // Innermost branch holds the last value after the final segment.
+  let expr = `if(gt(on,${segments[segments.length - 1].f2}),${lastValue},${segments[segments.length - 1].interp})`;
+  for (let i = segments.length - 2; i >= 0; i--) {
+    expr = `if(lt(on,${segments[i].f2}),${segments[i].interp},${expr})`;
+  }
+
+  // Hold the first value before the first segment starts.
+  return `if(lt(on,${segments[0].f1}),${firstValue},${expr})`;
 }
 
 async function getVideoResolution(filePath: string): Promise<{ width: number; height: number }> {
