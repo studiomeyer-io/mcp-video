@@ -31,11 +31,25 @@ describe('addKeyframeAnimation keeps the timing of the input', () => {
     expect(seconds(outputPath, 'a')).toBeCloseTo(seconds(inputPath, 'a'), 1);
   });
 
-  it('refuses a still image instead of writing an empty file', async () => {
-    const inputPath = join(dir, 'still.png');
-    const outputPath = join(dir, 'still.mp4');
+  it.each(['png', 'jpg'])('turns a %s photo of odd size into a video that ends with the last keyframe', async (type) => {
+    const inputPath = join(dir, `photo.${type}`);
+    const outputPath = join(dir, `photo-${type}.mp4`);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=161x91:d=1:r=1', '-frames:v', '1', inputPath]);
+    await addKeyframeAnimation({ inputPath, outputPath, keyframes });
+    expect(seconds(outputPath, 'v')).toBeCloseTo(2, 1);
+    // The zoom is visible: the last frame differs from the first one.
+    const frames = execFileSync('ffmpeg', ['-v', 'error', '-i', outputPath, '-f', 'framemd5', '-'], { encoding: 'utf8' })
+      .split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split(',').pop());
+    expect(frames).toHaveLength(120);
+    expect(frames.at(-1)).not.toBe(frames[0]);
+  });
+
+  it('refuses a photo whose keyframes all sit at 0', async () => {
+    const inputPath = join(dir, 'zero.png');
+    const outputPath = join(dir, 'zero.mp4');
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=s=160x90:d=1:r=1', '-frames:v', '1', inputPath]);
-    await expect(addKeyframeAnimation({ inputPath, outputPath, keyframes })).rejects.toThrow(/no duration/);
+    await expect(addKeyframeAnimation({ inputPath, outputPath, keyframes: [{ time: 0 }, { time: 0, scale: 2 }] }))
+      .rejects.toThrow(/last keyframe/);
     expect(existsSync(outputPath)).toBe(false);
   });
 });
