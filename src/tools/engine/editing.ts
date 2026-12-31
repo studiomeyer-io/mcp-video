@@ -567,6 +567,7 @@ export async function addKeyframeAnimation(config: KeyframeAnimationConfig): Pro
 
   // Get video info for calculating crop/zoom
   const duration = await getMediaDuration(inputPath);
+  if (duration <= 0) throw new Error('Input has no duration. Keyframe animation needs a video, not a still image.');
   const videoInfo = await getVideoResolution(inputPath);
   const outW = config.outputWidth ?? videoInfo.width;
   const outH = config.outputHeight ?? videoInfo.height;
@@ -582,8 +583,10 @@ export async function addKeyframeAnimation(config: KeyframeAnimationConfig): Pro
   const panXExpr = buildInterpolationExpr(sorted, 'panX', 0, fps);
   const panYExpr = buildInterpolationExpr(sorted, 'panY', 0, fps);
 
-  // zoompan: zoom=expr, x=expr, y=expr, d=1 (per-frame), s=output size, fps=fps
-  const filter = `zoompan=z='${zoomExpr}':x='${panXExpr}':y='${panYExpr}':d=1:s=${outW}x${outH}:fps=${fps}`;
+  // zoompan writes one frame per input frame (d=1) and stamps them with its own
+  // rate, whatever the input has. The fps filter first brings the input to that
+  // rate, otherwise a 30 fps video plays at double speed.
+  const filter = `fps=${fps},zoompan=z='${zoomExpr}':x='${panXExpr}':y='${panYExpr}':d=1:s=${outW}x${outH}:fps=${fps}`;
 
   const args = [
     '-y', '-i', inputPath,

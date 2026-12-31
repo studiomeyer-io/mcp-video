@@ -281,7 +281,8 @@ export async function syncToBeats(config: BeatSyncConfig): Promise<BeatSyncResul
         segArgs.push('-vf', `fade=in:st=0:d=0.05:color=white`);
       } else if (beatEffect === 'zoom') {
         // Quick zoom pulse at start (1.05x → 1.0x over 0.15s)
-        segArgs.push('-vf', `zoompan=z='if(lt(on,5),1.05-0.01*on,1)':d=1:s=1920x1080:fps=30`);
+        // fps first: zoompan stamps every input frame at 30 fps, whatever the clip has.
+        segArgs.push('-vf', `fps=30,zoompan=z='if(lt(on,5),1.05-0.01*on,1)':d=1:s=1920x1080:fps=30`);
       }
 
       segArgs.push(segPath);

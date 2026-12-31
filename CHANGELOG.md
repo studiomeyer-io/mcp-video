@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Keyframe animation keeps the length of the video at every frame rate. Everything except 60 fps came out at the wrong speed: a 30 fps clip ran twice as fast and ended after half the time, while the sound kept its length.
+- The `zoom` effect of beat sync plays clips at their own speed. A 60 fps clip ran at half speed.
+- Keyframe animation of a still image fails with a clear message instead of writing an empty file.
+
 ## [1.0.5] - 2026-12-31
 
 ### Fixed
