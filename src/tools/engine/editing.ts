@@ -566,10 +566,16 @@ export async function addKeyframeAnimation(config: KeyframeAnimationConfig): Pro
   const sorted = [...keyframes].sort((a, b) => a.time - b.time);
 
   // Get video info for calculating crop/zoom
-  const duration = await getMediaDuration(inputPath);
+  // A photo has no length of its own, it lasts until the last keyframe.
+  const isPhoto = await isStillImage(inputPath);
+  const duration = isPhoto ? sorted[sorted.length - 1].time : await getMediaDuration(inputPath);
+  if (isPhoto && duration <= 0) {
+    throw new Error('The last keyframe of a photo needs a time above 0, it sets the length of the video');
+  }
   const videoInfo = await getVideoResolution(inputPath);
-  const outW = config.outputWidth ?? videoInfo.width;
-  const outH = config.outputHeight ?? videoInfo.height;
+  // H.264 with yuv420p needs even dimensions, photos often have odd ones.
+  const outW = Math.floor((config.outputWidth ?? videoInfo.width) / 2) * 2;
+  const outH = Math.floor((config.outputHeight ?? videoInfo.height) / 2) * 2;
 
   logger.info(`Keyframe animation: ${sorted.length} keyframes over ${duration.toFixed(1)}s`);
 
@@ -582,11 +588,13 @@ export async function addKeyframeAnimation(config: KeyframeAnimationConfig): Pro
   const panXExpr = buildInterpolationExpr(sorted, 'panX', 0, fps);
   const panYExpr = buildInterpolationExpr(sorted, 'panY', 0, fps);
 
-  // zoompan: zoom=expr, x=expr, y=expr, d=1 (per-frame), s=output size, fps=fps
-  const filter = `zoompan=z='${zoomExpr}':x='${panXExpr}':y='${panYExpr}':d=1:s=${outW}x${outH}:fps=${fps}`;
+  // zoompan writes one frame per input frame (d=1) and stamps them with its own
+  // rate, whatever the input has. The fps filter first brings the input to that
+  // rate, otherwise a 30 fps video plays at double speed.
+  const filter = `fps=${fps},zoompan=z='${zoomExpr}':x='${panXExpr}':y='${panYExpr}':d=1:s=${outW}x${outH}:fps=${fps}`;
 
   const args = [
-    '-y', '-i', inputPath,
+    '-y', ...(isPhoto ? ['-loop', '1'] : []), '-i', inputPath,
     '-vf', filter,
     '-c:v', 'libx264', '-crf', '18', '-preset', 'medium',
     '-pix_fmt', 'yuv420p',
@@ -644,6 +652,18 @@ export function buildInterpolationExpr(keyframes: Keyframe[], prop: 'scale' | 'p
 
   // Hold the first value before the first segment starts.
   return `if(lt(on,${segments[0].f1}),${firstValue},${expr})`;
+}
+
+/**
+ * ffmpeg reads single images through `image2` or one of the `*_pipe` demuxers.
+ * The duration is no help: ffprobe gives a JPEG 0.04 seconds.
+ */
+async function isStillImage(filePath: string): Promise<boolean> {
+  const format = await runFfprobeSafe(
+    ['-v', 'quiet', '-show_entries', 'format=format_name', '-of', 'csv=p=0', filePath],
+    { maxBuffer: 1024 * 1024, label: 'editing-probe-format' },
+  );
+  return /^(image2|\w+_pipe)$/.test(format.trim());
 }
 
 async function getVideoResolution(filePath: string): Promise<{ width: number; height: number }> {
